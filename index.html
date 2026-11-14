@@ -1,0 +1,1008 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>三势对决 · 攻 防 蓄</title>
+<meta name="description" content="三块势的回合对决：攻打断蓄，防挡下攻，满三格内力的攻可以破防。">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect width='64' height='64' fill='%23141210'/><rect x='15' y='16' width='34' height='5' fill='%23efe7d6'/><rect x='15' y='29.5' width='34' height='5' fill='%23efe7d6'/><rect x='15' y='43' width='34' height='5' fill='%23efe7d6'/></svg>">
+<link rel="stylesheet" href="https://miaoda.feishu.cn/fonts/css2?family=Noto+Serif+SC:wght@500;700;900&family=Noto+Sans+SC:wght@300;400;500;700&display=swap">
+<style>
+  :root{
+    --ink:#141210;
+    --ink-2:#221e18;
+    --ink-3:#2c2620;
+    --paper:#efe7d6;
+    --paper-dim:#cec5b2;
+    --muted:#9a9182;
+    --line:rgba(239,231,214,.17);
+    --line-soft:rgba(239,231,214,.07);
+    --gong:#c8523a;
+    --fang:#4f9080;
+    --xu:#d7a244;
+    --life:#7fa394;
+    --bad:#d06046;
+    --r:4px;
+    --serif:"Noto Serif SC","Songti SC","STSong","SimSun",serif;
+    --sans:"Noto Sans SC","PingFang SC","Microsoft YaHei",sans-serif;
+  }
+
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{
+    margin:0;
+    font-family:var(--sans);
+    color:var(--paper);
+    background:
+      radial-gradient(120% 80% at 50% 0%, #1d1813 0%, #141210 48%, #0f0d0b 100%);
+    -webkit-font-smoothing:antialiased;
+  }
+  .grain{position:fixed;inset:0;width:100%;height:100%;opacity:.05;pointer-events:none;z-index:1;mix-blend-mode:overlay}
+  .app{position:relative;z-index:2;max-width:1120px;margin:0 auto;min-height:100dvh;display:flex;flex-direction:column}
+
+  /* ---------- 顶栏 ---------- */
+  .top{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:16px 22px;border-bottom:1px solid var(--line-soft)}
+  .brand{display:flex;align-items:center;gap:10px;min-width:0}
+  .brand svg{flex:none;width:22px;height:22px}
+  .brand .name{font-family:var(--serif);font-weight:700;font-size:19px;letter-spacing:.14em;white-space:nowrap}
+  .brand .sub{font-size:11px;color:var(--muted);letter-spacing:.06em;white-space:nowrap;margin-left:2px}
+  .top-actions{display:flex;align-items:center;gap:8px;flex:none}
+  .ghost{
+    appearance:none;background:transparent;border:1px solid var(--line);border-radius:3px;
+    color:var(--paper-dim);font-family:var(--sans);font-size:12px;letter-spacing:.06em;
+    padding:8px 11px;min-height:38px;cursor:pointer;transition:border-color .15s,color .15s,background .15s;
+  }
+  .ghost:hover{border-color:rgba(239,231,214,.32);color:var(--paper);background:rgba(239,231,214,.04)}
+
+  /* ---------- 主区 ---------- */
+  main{display:grid;grid-template-columns:minmax(0,1fr) 318px;grid-template-rows:minmax(0,1fr);gap:26px;padding:22px;flex:1;min-height:0}
+
+  /* ---------- 对局 ---------- */
+  .arena{display:flex;flex-direction:column;min-width:0;min-height:0}
+
+  .combatant{padding:14px 0 12px}
+  .combatant + .combatant{border-top:0}
+  .who-row{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin-bottom:9px}
+  .who{font-family:var(--serif);font-size:14px;font-weight:700;letter-spacing:.12em;color:var(--paper)}
+  .who em{font-family:var(--sans);font-style:normal;font-size:11px;font-weight:400;letter-spacing:.08em;color:var(--muted);margin-left:8px}
+  .hp-num{font-family:var(--sans);font-size:12px;font-variant-numeric:tabular-nums;color:var(--paper-dim);letter-spacing:.04em}
+  .hp-num b{font-weight:500;color:var(--paper)}
+  .bar{height:8px;border-radius:2px;background:rgba(239,231,214,.1);overflow:hidden}
+  .bar i{display:block;height:100%;width:100%;background:var(--life);transition:width .5s cubic-bezier(.22,1,.36,1),background .3s}
+  .bar.low i{background:var(--bad)}
+  .qi{display:flex;align-items:center;gap:8px;margin-top:9px}
+  .qi-label{font-size:11px;letter-spacing:.12em;color:var(--muted);flex:none}
+  .pips{display:flex;gap:5px}
+  .pip{width:30px;height:6px;border-radius:1px;background:rgba(239,231,214,.15);transition:background .25s}
+  .pip.on{background:var(--xu)}
+  .qi.full .qi-label{color:var(--xu)}
+  .qi.full .pip.on{animation:pipPulse 1.8s ease-in-out infinite}
+  .qi-note{font-size:10.5px;color:var(--xu);letter-spacing:.06em;opacity:0;transition:opacity .25s}
+  .qi.full .qi-note{opacity:1}
+  @keyframes pipPulse{0%,100%{opacity:1}50%{opacity:.55}}
+
+  /* ---------- 舞台 ---------- */
+  .stage{
+    position:relative;margin:6px 0;padding:20px 0 14px;
+    border-top:1px solid var(--line-soft);border-bottom:1px solid var(--line-soft);
+    display:flex;flex-direction:column;justify-content:center;gap:8px;overflow:hidden;
+    flex:1 1 auto;min-height:190px;
+  }
+  .round-tag{
+    position:absolute;top:8px;left:0;font-size:11px;letter-spacing:.16em;color:var(--muted);
+    font-variant-numeric:tabular-nums;
+  }
+  .stage-hint{position:absolute;top:8px;right:0;font-size:11px;letter-spacing:.08em;color:var(--muted)}
+  .slots{display:grid;grid-template-columns:1fr 54px 1fr;align-items:center;gap:14px;flex:1;min-height:0;padding-top:12px}
+  .center-mark{display:flex;flex-direction:column;align-items:center;height:100%;min-height:0;justify-self:center}
+  .cm-line{flex:1;width:1px;min-height:14px;background:var(--line-soft)}
+  .cm-seal{
+    flex:none;width:46px;height:52px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;
+    border:1px solid rgba(239,231,214,.24);border-radius:2px;background:rgba(239,231,214,.02);
+  }
+  .cm-seal b{font-family:var(--sans);font-weight:500;font-size:17px;line-height:1;color:var(--paper);font-variant-numeric:tabular-nums}
+  .cm-seal i{font-style:normal;font-size:9px;letter-spacing:.12em;color:var(--muted)}
+  .slot{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;position:relative;min-height:0;height:100%}
+  .side-tag{font-size:11.5px;letter-spacing:.18em;color:var(--muted)}
+  .glyph{
+    font-family:var(--serif);font-weight:900;line-height:1;
+    font-size:clamp(58px,8.2vw,104px);letter-spacing:0;
+    color:var(--paper);transition:color .2s;
+  }
+  .slot.empty .glyph{font-size:clamp(38px,5vw,52px);color:rgba(239,231,214,.16);font-weight:500}
+  .slot.thinking .glyph{font-size:38px;color:rgba(239,231,214,.3);animation:think 1s steps(3,end) infinite}
+  .slot .mv-gong{color:var(--gong)}
+  .slot .mv-fang{color:var(--fang)}
+  .slot .mv-xu{color:var(--xu)}
+  .slot.pop .glyph{animation:slamIn .38s cubic-bezier(.22,1,.36,1) both}
+  .slot.pop.from-foe .glyph{animation-name:slamInR}
+  @keyframes slamIn{from{opacity:0;transform:translateX(-26px) scale(1.14);filter:blur(4px)}to{opacity:1;transform:none;filter:none}}
+  @keyframes slamInR{from{opacity:0;transform:translateX(26px) scale(1.14);filter:blur(4px)}to{opacity:1;transform:none;filter:none}}
+  @keyframes think{0%{opacity:.25}50%{opacity:.7}100%{opacity:.25}}
+  .stage.hit .slots{animation:stageShake .34s cubic-bezier(.36,.07,.19,.97)}
+  @keyframes stageShake{10%{transform:translateX(-5px)}30%{transform:translateX(5px)}50%{transform:translateX(-3px)}70%{transform:translateX(2px)}100%{transform:none}}
+
+  .floater{
+    position:absolute;left:50%;top:52%;transform:translateX(-50%);
+    font-family:var(--sans);font-size:20px;font-weight:700;letter-spacing:.02em;
+    font-variant-numeric:tabular-nums;pointer-events:none;white-space:nowrap;
+    animation:floatUp 1s cubic-bezier(.22,1,.36,1) forwards;
+  }
+  .floater.dmg{color:var(--bad)}
+  .floater.heal{color:var(--life)}
+  @keyframes floatUp{from{opacity:0;transform:translate(-50%,6px)}25%{opacity:1}to{opacity:0;transform:translate(-50%,-46px)}}
+
+  .verdict{
+    text-align:center;font-size:13px;line-height:1.6;letter-spacing:.03em;color:var(--paper-dim);
+    min-height:22px;padding:0 6px;transition:color .2s;
+  }
+  .verdict.tone-me{color:#e2a594}
+  .verdict.tone-foe{color:#b9aba0}
+  .verdict.tone-both{color:var(--xu)}
+
+  /* ---------- 三块 ---------- */
+  .actions{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:16px}
+  .btn{
+    position:relative;appearance:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px;
+    height:118px;padding:0;border:1px solid var(--line);border-radius:var(--r);
+    background:var(--ink-2);color:inherit;font-family:var(--sans);cursor:pointer;overflow:hidden;
+    transition:transform .14s,border-color .16s,background .16s;
+    -webkit-tap-highlight-color:transparent;
+  }
+  .btn::before{content:"";position:absolute;top:0;left:0;right:0;height:2px;background:var(--c);opacity:.8}
+  .btn .g{font-family:var(--serif);font-weight:900;font-size:34px;line-height:1;color:var(--c)}
+  .btn .t{font-size:12px;letter-spacing:.1em;color:var(--paper-dim)}
+  .btn .h{font-size:11px;letter-spacing:.03em;color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap}
+  .btn:hover{background:var(--ink-3);border-color:rgba(239,231,214,.3)}
+  .btn:active{transform:translateY(2px) scale(.986)}
+  .btn:focus-visible, .ghost:focus-visible, .primary:focus-visible, .seg-btn:focus-visible{
+    outline:2px solid var(--paper);outline-offset:2px
+  }
+  .btn[data-move="攻"]{--c:var(--gong)}
+  .btn[data-move="防"]{--c:var(--fang)}
+  .btn[data-move="蓄"]{--c:var(--xu)}
+  .btn.is-chosen{border-color:var(--c);background:#2a241d}
+  .actions.locked .btn{opacity:.4;pointer-events:none}
+
+  /* ---------- 侧栏 ---------- */
+  .side{display:flex;flex-direction:column;gap:16px;min-width:0;min-height:0;align-self:stretch}
+  .panel{border:1px solid var(--line-soft);border-radius:var(--r);background:rgba(239,231,214,.032);padding:13px 14px 15px}
+  .panel h2{
+    display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin:0 0 11px;
+    font-family:var(--sans);font-size:11px;font-weight:500;letter-spacing:.14em;color:var(--muted);
+  }
+  .panel h2 span{font-weight:400;letter-spacing:.04em;color:rgba(141,132,116,.85);font-variant-numeric:tabular-nums;font-size:11px}
+  .triangle{width:min(100%,236px);height:auto;display:block;margin:0 auto}
+  .legend{display:grid;gap:6px;margin-top:10px;font-size:11px;line-height:1.5;color:var(--paper-dim)}
+  .legend li{display:grid;grid-template-columns:auto 1fr;gap:8px;align-items:baseline;list-style:none}
+  .legend ul{display:contents}
+  .legend b{font-family:var(--serif);font-weight:900;font-size:12.5px}
+
+  .log-panel{flex:1;min-height:0;display:flex;flex-direction:column}
+  .log{list-style:none;margin:0;padding:0;overflow-y:auto;max-height:none;min-height:0;flex:1}
+  .log-item{
+    display:grid;grid-template-columns:22px 1fr auto;gap:8px;align-items:center;
+    padding:7px 0;border-top:1px dashed var(--line-soft);font-size:11px;color:var(--muted);
+  }
+  .log-item:first-child{border-top:0}
+  .log-item .rnd{font-variant-numeric:tabular-nums;color:rgba(141,132,116,.8)}
+  .log-item .pair{display:flex;align-items:center;gap:5px;min-width:0}
+  .log-item .pair b{font-family:var(--serif);font-weight:700;font-size:13px;line-height:1}
+  .log-item .pair i{font-style:normal;font-size:10px;color:rgba(141,132,116,.6)}
+  .log-item .res{font-size:10.5px;color:var(--paper-dim);white-space:nowrap}
+  .log-item .res.me{color:#d8a294}
+  .log-item .res.foe{color:#a9b9b3}
+  .log-empty{font-size:11px;color:var(--muted);line-height:1.7;padding:4px 0 2px}
+  .mv-gong{color:var(--gong)}
+  .mv-fang{color:var(--fang)}
+  .mv-xu{color:var(--xu)}
+
+  /* ---------- 浮层 ---------- */
+  .ov{position:fixed;inset:0;z-index:20;display:grid;place-items:center;padding:20px;background:rgba(10,9,8,.86);overflow-y:auto}
+  .ov[hidden]{display:none}
+  .card{
+    width:min(520px,100%);background:var(--ink-2);border:1px solid var(--line);border-radius:6px;
+    padding:30px 28px 24px;position:relative;
+    animation:cardIn .3s cubic-bezier(.22,1,.36,1) both;
+  }
+  @keyframes cardIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+  .card .title{font-family:var(--serif);font-weight:900;font-size:34px;letter-spacing:.1em;margin:0 0 10px;line-height:1.2}
+  .card .lead{margin:0 0 20px;font-size:12.5px;line-height:1.8;color:var(--paper-dim);letter-spacing:.02em}
+  .trio{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;margin:0 0 20px}
+  .trio div{border:1px solid var(--line-soft);border-radius:3px;padding:10px 8px;text-align:center}
+  .trio dt{font-family:var(--serif);font-weight:900;font-size:26px;line-height:1;margin-bottom:6px}
+  .trio dd{margin:0;font-size:10.5px;color:var(--muted);line-height:1.6;letter-spacing:.02em}
+  .field{margin:0 0 18px}
+  .field-label{font-size:11px;letter-spacing:.12em;color:var(--muted);margin-bottom:8px}
+  .seg{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+  .seg-btn{
+    appearance:none;background:transparent;border:1px solid var(--line);border-radius:3px;
+    color:var(--paper-dim);font-family:var(--sans);font-size:12.5px;letter-spacing:.06em;
+    padding:10px 4px;min-height:44px;cursor:pointer;transition:border-color .15s,color .15s,background .15s;
+  }
+  .seg-btn:hover{border-color:rgba(239,231,214,.3)}
+  .seg-btn[aria-pressed="true"]{border-color:var(--xu);color:var(--xu);background:rgba(215,162,68,.07)}
+  .actions-row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+  .primary{
+    appearance:none;flex:1;min-width:150px;border:0;border-radius:3px;background:var(--paper);color:#171410;
+    font-family:var(--sans);font-size:14px;font-weight:700;letter-spacing:.14em;padding:14px 18px;cursor:pointer;
+    transition:transform .14s,background .16s;
+  }
+  .primary:hover{background:#fff8e9}
+  .primary:active{transform:translateY(1px)}
+  .link-btn{
+    appearance:none;background:transparent;border:0;padding:12px 4px;color:var(--muted);cursor:pointer;
+    font-family:var(--sans);font-size:11.5px;letter-spacing:.1em;border-bottom:1px solid rgba(239,231,214,.2);
+  }
+  .link-btn:hover{color:var(--paper)}
+
+  /* 规则 */
+  .rules-grid{display:grid;grid-template-columns:104px 1fr;gap:0 14px}
+  .rules-grid .pair{display:flex;align-items:center;gap:6px;padding:9px 0;border-top:1px solid var(--line-soft)}
+  .rules-grid .pair:first-child{border-top:0}
+  .rules-grid .txt:nth-child(2){border-top:0}
+  .rules-grid .pair b{font-family:var(--serif);font-weight:900;font-size:17px;line-height:1}
+  .rules-grid .pair i{font-style:normal;font-size:10px;color:var(--muted)}
+  .rules-grid .txt{padding:11px 0;border-top:1px solid var(--line-soft);font-size:11.5px;line-height:1.65;color:var(--paper-dim);margin:0}
+  .rules-grid .txt:first-child{border-top:0}
+  .rules-grid .txt strong{color:var(--paper);font-weight:500}
+  .note{margin:16px 0 0;padding:11px 12px;border-left:2px solid var(--xu);background:rgba(215,162,68,.06);font-size:11.5px;line-height:1.8;color:var(--paper-dim)}
+  .note b{color:var(--xu);font-weight:500}
+
+  /* 结果 */
+  .result-card{text-align:center;padding-top:34px}
+  .seal{
+    width:82px;height:82px;margin:0 auto 18px;border:2px solid currentColor;border-radius:4px;
+    display:grid;place-items:center;font-family:var(--serif);font-weight:900;font-size:34px;letter-spacing:.06em;
+    transform:rotate(-5deg);opacity:.9;
+  }
+  .seal.win{color:var(--xu)}
+  .seal.lose{color:var(--bad)}
+  .seal.draw{color:var(--paper-dim)}
+  .result-title{font-family:var(--serif);font-size:15px;letter-spacing:.14em;margin:0 0 8px;color:var(--paper-dim);font-weight:500}
+  .result-stats{display:flex;justify-content:center;gap:26px;margin:18px 0 22px;padding-top:16px;border-top:1px solid var(--line-soft)}
+  .result-stats div{text-align:center}
+  .result-stats .k{display:block;font-size:10.5px;letter-spacing:.12em;color:var(--muted);margin-bottom:7px}
+  .result-stats .v{font-family:var(--sans);font-size:15px;font-weight:500;font-variant-numeric:tabular-nums;color:var(--paper)}
+  .result-actions{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+  .result-actions .seg-btn{flex:1;min-width:120px}
+
+  /* ---------- 响应式 ---------- */
+  @media (max-width:880px){
+    .top{padding:13px 16px}
+    .top-actions .ghost{min-height:44px}
+    .link-btn{min-height:44px}
+    .brand .sub{display:none}
+    main{grid-template-columns:minmax(0,1fr);gap:16px;padding:14px 16px 22px}
+    .side{order:2}
+    .log-panel{order:-1;min-height:auto}
+    .log{max-height:150px}
+    .slots{min-height:158px}
+    .btn{height:96px}
+    .btn .g{font-size:29px}
+    .card{padding:24px 20px 20px}
+    .card .title{font-size:27px}
+    .trio dt{font-size:22px}
+  }
+  @media (max-width:400px){
+    .brand .name{font-size:17px;letter-spacing:.08em}
+    .ghost{font-size:11px;padding:6px 8px}
+    .btn{height:88px;gap:5px}
+  }
+  @media (prefers-reduced-motion:reduce){
+    *,*::before,*::after{animation-duration:.001ms !important;animation-iteration-count:1 !important;transition-duration:.001ms !important}
+  }
+</style>
+</head>
+<body>
+<svg class="grain" aria-hidden="true" focusable="false">
+  <filter id="grainFilter"><feTurbulence type="fractalNoise" baseFrequency="0.85" numOctaves="3" stitchTiles="stitch"/><feColorMatrix type="saturate" values="0"/></filter>
+  <rect width="100%" height="100%" filter="url(#grainFilter)"/>
+</svg>
+
+<div class="app">
+  <!-- ===== 顶栏 ===== -->
+  <header class="top">
+    <div class="brand">
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <rect x="4" y="5" width="16" height="2" fill="#efe7d6"/>
+        <rect x="4" y="11" width="16" height="2" fill="#c8523a"/>
+        <rect x="4" y="17" width="16" height="2" fill="#efe7d6"/>
+      </svg>
+      <span class="name">三势对决</span>
+      <span class="sub">攻 · 防 · 蓄</span>
+    </div>
+    <div class="top-actions">
+      <button class="ghost" id="soundBtn" type="button" aria-pressed="true">音效 · 开</button>
+      <button class="ghost" id="rulesBtn" type="button">怎么打</button>
+    </div>
+  </header>
+
+  <!-- ===== 主区 ===== -->
+  <main>
+    <section class="arena" aria-label="对局">
+
+      <!-- 对手 -->
+      <div class="combatant">
+        <div class="who-row">
+          <div class="who">对手<em id="foeLevel">老手</em></div>
+          <div class="hp-num">气血 <b id="foeHpNum">100</b> / 100</div>
+        </div>
+        <div class="bar" id="foeBarWrap"><i id="foeBar"></i></div>
+        <div class="qi" id="foeQi">
+          <span class="qi-label">内力</span>
+          <div class="pips"><span class="pip"></span><span class="pip"></span><span class="pip"></span></div>
+          <span class="qi-note">已满 · 可破防</span>
+        </div>
+      </div>
+
+      <!-- 舞台 -->
+      <div class="stage" id="stage">
+        <span class="stage-hint">同时落势，不留后手</span>
+        <div class="slots">
+          <div class="slot empty" id="slotMe">
+            <span class="side-tag">你</span>
+            <span class="glyph">待</span>
+          </div>
+          <div class="center-mark" aria-hidden="true">
+            <span class="cm-line"></span>
+            <span class="cm-seal"><b id="roundNum">1</b><i>回合</i></span>
+            <span class="cm-line"></span>
+          </div>
+          <div class="slot empty" id="slotFoe">
+            <span class="side-tag">对手</span>
+            <span class="glyph">待</span>
+          </div>
+        </div>
+        <p class="verdict" id="verdict" aria-live="polite">择一势按下去，对手同时亮牌</p>
+      </div>
+
+      <!-- 自己 -->
+      <div class="combatant">
+        <div class="who-row">
+          <div class="who">你</div>
+          <div class="hp-num">气血 <b id="meHpNum">100</b> / 100</div>
+        </div>
+        <div class="bar" id="meBarWrap"><i id="meBar"></i></div>
+        <div class="qi" id="meQi">
+          <span class="qi-label">内力</span>
+          <div class="pips"><span class="pip"></span><span class="pip"></span><span class="pip"></span></div>
+          <span class="qi-note">已满 · 可破防</span>
+        </div>
+      </div>
+
+      <!-- 三块 -->
+      <div class="actions" id="actions">
+        <button class="btn" type="button" data-move="攻" title="键盘 1">
+          <span class="g">攻</span><span class="t">抢先出手</span><span class="h" data-hint>命中 −18</span>
+        </button>
+        <button class="btn" type="button" data-move="防" title="键盘 2">
+          <span class="g">防</span><span class="t">化解来势</span><span class="h">挡下 · 反震 −5</span>
+        </button>
+        <button class="btn" type="button" data-move="蓄" title="键盘 3">
+          <span class="g">蓄</span><span class="t">积攒内力</span><span class="h" data-hint>内力 +1</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- ===== 侧栏 ===== -->
+    <aside class="side">
+      <section class="panel">
+        <h2>三势相克<span>一个圈，没有绝对</span></h2>
+        <svg class="triangle" viewBox="0 0 260 190" role="img" aria-label="攻打断蓄，防挡下攻，满三格内力的攻可以破防">
+          <defs>
+            <marker id="arw" markerWidth="7" markerHeight="7" refX="5.5" refY="3.5" orient="auto">
+              <path d="M0 0 L7 3.5 L0 7 Z" fill="rgba(239,231,214,.34)"/>
+            </marker>
+          </defs>
+          <path d="M148 40 Q 214 62 208 108" fill="none" stroke="rgba(239,231,214,.3)" stroke-width="1.3" marker-end="url(#arw)"/>
+          <path d="M58 108 Q 66 60 112 40" fill="none" stroke="rgba(239,231,214,.3)" stroke-width="1.3" marker-end="url(#arw)"/>
+          <path d="M196 138 Q 130 178 66 138" fill="none" stroke="rgba(215,162,68,.55)" stroke-width="1.3" marker-end="url(#arw)"/>
+          <g font-family="Noto Serif SC, Songti SC, serif" font-weight="900" font-size="15" text-anchor="middle">
+            <circle cx="130" cy="30" r="18" fill="none" stroke="rgba(200,82,58,.65)"/>
+            <text x="130" y="36" fill="#c8523a">攻</text>
+            <circle cx="46" cy="128" r="18" fill="none" stroke="rgba(79,144,128,.65)"/>
+            <text x="46" y="134" fill="#4f9080">防</text>
+            <circle cx="214" cy="128" r="18" fill="none" stroke="rgba(215,162,68,.65)"/>
+            <text x="214" y="134" fill="#d7a244">蓄</text>
+          </g>
+        </svg>
+        <div class="legend">
+          <ul>
+            <li><b class="mv-gong">攻</b><span>打断蓄势，命中 −18</span></li>
+            <li><b class="mv-fang">防</b><span>挡下攻击，攻方反震 −5</span></li>
+            <li><b class="mv-xu">蓄</b><span>满三格后，攻可无视防</span></li>
+          </ul>
+        </div>
+      </section>
+
+      <section class="panel log-panel">
+        <h2>战报<span id="logCount">尚未交手</span></h2>
+        <ul class="log" id="logList" aria-live="polite">
+          <li class="log-empty">每一回合的落势与得失都会记在这里。内力满三格时，对手会怕你的破防重击。</li>
+        </ul>
+      </section>
+    </aside>
+  </main>
+</div>
+
+<!-- ===== 开局浮层 ===== -->
+<div class="ov" id="intro">
+  <div class="card" role="dialog" aria-modal="true" aria-labelledby="introTitle">
+    <h1 class="title" id="introTitle">三势对决</h1>
+    <p class="lead">三块势，六个结局。你按下一块的同一瞬间，对手也亮牌——没有先后手，只有读到与读错。</p>
+    <dl class="trio">
+      <div><dt class="mv-gong">攻</dt><dd>出手抢先<br>打断蓄势</dd></div>
+      <div><dt class="mv-fang">防</dt><dd>化解来势<br>震伤对手</dd></div>
+      <div><dt class="mv-xu">蓄</dt><dd>积攒内力<br>满格破防</dd></div>
+    </dl>
+    <div class="field">
+      <div class="field-label" id="diffLabel">对手火候</div>
+      <div class="seg" role="group" aria-labelledby="diffLabel">
+        <button class="seg-btn" type="button" data-diff="新手" aria-pressed="false">新手</button>
+        <button class="seg-btn" type="button" data-diff="老手" aria-pressed="true">老手</button>
+        <button class="seg-btn" type="button" data-diff="心机" aria-pressed="false">心机</button>
+      </div>
+    </div>
+    <div class="actions-row">
+      <button class="primary" id="startBtn" type="button">开始对战</button>
+      <button class="link-btn" id="introRulesBtn" type="button">先看完整规则</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===== 规则浮层 ===== -->
+<div class="ov" id="rules" hidden>
+  <div class="card" role="dialog" aria-modal="true" aria-labelledby="rulesTitle" style="width:min(560px,100%)">
+    <h1 class="title" id="rulesTitle" style="font-size:26px">六种结局</h1>
+    <p class="lead" style="margin-bottom:14px">攻克蓄，防克攻，蓄满之后的攻克防。气血一百，先归零者输。</p>
+    <div class="rules-grid">
+      <div class="pair"><b class="mv-gong">攻</b><i>×</i><b class="mv-xu">蓄</b></div>
+      <p class="txt"><strong>你打中。</strong>蓄方 −18 气血，蓄势作废。</p>
+      <div class="pair"><b class="mv-xu">蓄</b><i>×</i><b class="mv-fang">防</b></div>
+      <p class="txt"><strong>守得住手，守不住气。</strong>这一手不伤人，但蓄方内力照涨一格；已满格则回 8 气血。</p>
+      <div class="pair"><b class="mv-gong">攻</b><i>×</i><b class="mv-gong">攻</b></div>
+      <p class="txt"><strong>互相抵消。</strong>两股力道对撞，双方无伤。</p>
+      <div class="pair"><b class="mv-fang">防</b><i>×</i><b class="mv-fang">防</b></div>
+      <p class="txt"><strong>无事发生。</strong>各自收势，一回合空过。</p>
+      <div class="pair"><b class="mv-gong">攻</b><i>×</i><b class="mv-fang">防</b></div>
+      <p class="txt"><strong>被挡下。</strong>攻方受反震 −5，守方无伤。</p>
+      <div class="pair"><b class="mv-xu">蓄</b><i>×</i><b class="mv-xu">蓄</b></div>
+      <p class="txt"><strong>双方各涨一格。</strong>若已满格，这一手改为养气，回 8 气血。</p>
+    </div>
+    <p class="note">
+      <b>别一直防。</b>防能挡下攻，却挡不住蓄的气：对手照涨内力，满三格那一击直接穿防。<br>
+      <b>满三格内力</b>时，按【攻】释放破防重击：无视【防】，伤害 32，但内力清零。<br>
+      按【蓄】则改为养气，回 8 气血并保留满格内力。被反震、被挡下也会消耗满格内力。
+    </p>
+    <div class="actions-row" style="margin-top:18px">
+      <button class="primary" id="rulesCloseBtn" type="button" style="letter-spacing:.1em">知道了</button>
+      <span style="font-size:10.5px;color:var(--muted);letter-spacing:.06em">键盘 1 / 2 / 3 也能出势</span>
+    </div>
+  </div>
+</div>
+
+<!-- ===== 结果浮层 ===== -->
+<div class="ov" id="result" hidden>
+  <div class="card result-card" role="dialog" aria-modal="true" aria-labelledby="resultTitle">
+    <div class="seal" id="resultSeal">胜</div>
+    <p class="result-title" id="resultTitle">这一局结束了</p>
+    <p class="lead" id="resultLead" style="margin:0"></p>
+    <div class="result-stats">
+      <div><span class="k">回合</span><span class="v" id="statRounds">0</span></div>
+      <div><span class="k">你剩气血</span><span class="v" id="statMe">0</span></div>
+      <div><span class="k">对手剩气血</span><span class="v" id="statFoe">0</span></div>
+    </div>
+    <div class="result-actions">
+      <button class="primary" id="againBtn" type="button">再战一局</button>
+      <button class="seg-btn" id="backDiffBtn" type="button">换个难度</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(function(){
+  'use strict';
+
+  var MAX_HP = 100, MAX_QI = 3;
+  var DMG = { hit: 18, heavy: 32, reflect: 5, heal: 8 };
+  var reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var coarse = window.matchMedia('(hover: none) and (pointer: coarse)').matches;
+
+  function $(id){ return document.getElementById(id); }
+  var el = {
+    soundBtn: $('soundBtn'), rulesBtn: $('rulesBtn'),
+    foeLevel: $('foeLevel'), foeHp: $('foeHpNum'), foeBar: $('foeBar'), foeBarWrap: $('foeBarWrap'), foeQi: $('foeQi'),
+    meHp: $('meHpNum'), meBar: $('meBar'), meBarWrap: $('meBarWrap'), meQi: $('meQi'),
+    stage: $('stage'), roundNum: $('roundNum'), slotMe: $('slotMe'), slotFoe: $('slotFoe'), verdict: $('verdict'),
+    actions: $('actions'), log: $('logList'), logCount: $('logCount'),
+    intro: $('intro'), rules: $('rules'), result: $('result'),
+    startBtn: $('startBtn'), introRulesBtn: $('introRulesBtn'), rulesCloseBtn: $('rulesCloseBtn'),
+    seal: $('resultSeal'), resultTitle: $('resultTitle'), resultLead: $('resultLead'),
+    statRounds: $('statRounds'), statMe: $('statMe'), statFoe: $('statFoe'),
+    againBtn: $('againBtn'), backDiffBtn: $('backDiffBtn')
+  };
+
+  var S = {
+    hp: { me: MAX_HP, foe: MAX_HP },
+    qi: { me: 0, foe: 0 },
+    round: 1,
+    phase: 'intro',
+    recent: [],
+    log: [],
+    difficulty: '老手',
+    sound: !coarse
+  };
+
+  var MOVE_CLASS = { '攻': 'mv-gong', '防': 'mv-fang', '蓄': 'mv-xu' };
+  var KEY_MAP = { '1': '攻', '2': '防', '3': '蓄' };
+
+  function wait(ms){ return new Promise(function(r){ setTimeout(r, reduced ? Math.min(ms, 40) : ms); }); }
+  function clampHp(v){ return Math.max(0, Math.min(MAX_HP, v)); }
+
+  /* ===== 音效（仅在点击后触发） ===== */
+  var actx = null;
+  function sfx(kind){
+    if (!S.sound) return;
+    try{
+      if (!actx) actx = new (window.AudioContext || window.webkitAudioContext)();
+      if (actx.state === 'suspended') actx.resume();
+      var t = actx.currentTime;
+
+      if (kind === 'end'){
+        [0, 0.16].forEach(function(off, i){
+          var oo = actx.createOscillator(), gg = actx.createGain();
+          oo.connect(gg); gg.connect(actx.destination);
+          oo.type = 'sine';
+          oo.frequency.setValueAtTime(i ? 540 : 336, t + off);
+          gg.gain.setValueAtTime(0.0001, t + off);
+          gg.gain.exponentialRampToValueAtTime(0.16, t + off + 0.02);
+          gg.gain.exponentialRampToValueAtTime(0.0001, t + off + 0.3);
+          oo.start(t + off); oo.stop(t + off + 0.32);
+        });
+        return;
+      }
+
+      var o = actx.createOscillator(), g = actx.createGain();
+      o.connect(g); g.connect(actx.destination);
+      g.gain.setValueAtTime(0.0001, t);
+
+      if (kind === 'tap'){
+        o.type = 'sine'; o.frequency.setValueAtTime(560, t);
+        g.gain.exponentialRampToValueAtTime(0.14, t + 0.012);
+        g.gain.exponentialRampToValueAtTime(0.0001, t + 0.1);
+        o.start(t); o.stop(t + 0.12);
+      } else if (kind === 'hit'){
+        o.type = 'triangle'; o.frequency.setValueAtTime(190, t);
+        o.frequency.exponentialRampToValueAtTime(86, t + 0.16);
+        g.gain.exponentialRampToValueAtTime(0.2, t + 0.02);
+        g.gain.exponentialRampToValueAtTime(0.0001, t + 0.24);
+        o.start(t); o.stop(t + 0.26);
+      } else if (kind === 'block'){
+        o.type = 'square'; o.frequency.setValueAtTime(300, t);
+        o.frequency.exponentialRampToValueAtTime(236, t + 0.08);
+        g.gain.exponentialRampToValueAtTime(0.1, t + 0.01);
+        g.gain.exponentialRampToValueAtTime(0.0001, t + 0.11);
+        o.start(t); o.stop(t + 0.13);
+      } else if (kind === 'build'){
+        o.type = 'sine'; o.frequency.setValueAtTime(400, t);
+        o.frequency.linearRampToValueAtTime(640, t + 0.2);
+        g.gain.exponentialRampToValueAtTime(0.12, t + 0.02);
+        g.gain.exponentialRampToValueAtTime(0.0001, t + 0.26);
+        o.start(t); o.stop(t + 0.28);
+      }
+    }catch(e){ /* 音频不可用则静默 */ }
+  }
+
+  /* ===== 渲染 ===== */
+  function renderQi(container, n){
+    var pips = container.querySelectorAll('.pip');
+    for (var i = 0; i < pips.length; i++) pips[i].classList.toggle('on', i < n);
+    container.classList.toggle('full', n >= MAX_QI);
+  }
+
+  function render(){
+    el.roundNum.textContent = S.round;
+    el.foeLevel.textContent = S.difficulty;
+    el.meHp.textContent = S.hp.me;
+    el.foeHp.textContent = S.hp.foe;
+    el.meBar.style.width = (S.hp.me / MAX_HP * 100) + '%';
+    el.foeBar.style.width = (S.hp.foe / MAX_HP * 100) + '%';
+    el.meBarWrap.classList.toggle('low', S.hp.me <= 30);
+    el.foeBarWrap.classList.toggle('low', S.hp.foe <= 30);
+    renderQi(el.meQi, S.qi.me);
+    renderQi(el.foeQi, S.qi.foe);
+
+    var atkHint = document.querySelector('.btn[data-move="攻"] [data-hint]');
+    var xuHint = document.querySelector('.btn[data-move="蓄"] [data-hint]');
+    if (S.qi.me >= MAX_QI){
+      atkHint.textContent = '破防重击 · 32';
+      xuHint.textContent = '养气回血 · +8';
+    } else {
+      atkHint.textContent = '命中 −18';
+      xuHint.textContent = '内力 +1';
+    }
+  }
+
+  function renderLog(){
+    if (!S.log.length){
+      el.logCount.textContent = '尚未交手';
+      el.log.innerHTML = '<li class="log-empty">每一回合的落势与得失都会记在这里。内力满三格时，对手会怕你的破防重击。</li>';
+      return;
+    }
+    el.logCount.textContent = '共 ' + S.log.length + ' 回合';
+    var html = '';
+    for (var i = S.log.length - 1; i >= 0; i--){
+      var e = S.log[i];
+      html += '<li class="log-item">'
+        + '<span class="rnd">' + e.round + '</span>'
+        + '<span class="pair"><b class="' + MOVE_CLASS[e.me] + '">' + e.me + '</b><i>对</i><b class="' + MOVE_CLASS[e.foe] + '">' + e.foe + '</b></span>'
+        + '<span class="res ' + e.tone + '">' + e.sum + '</span></li>';
+    }
+    el.log.innerHTML = html;
+  }
+
+  function setSlot(node, move, side){
+    var g = node.querySelector('.glyph');
+    node.classList.remove('thinking', 'pop', 'from-foe');
+    if (move){
+      node.classList.remove('empty');
+      g.textContent = move;
+      g.className = 'glyph ' + MOVE_CLASS[move];
+      void node.offsetWidth;
+      node.classList.add('pop');
+      if (side === 'foe') node.classList.add('from-foe');
+    } else {
+      node.classList.add('empty');
+      g.textContent = '待';
+      g.className = 'glyph';
+    }
+  }
+
+  function resetStage(){
+    setSlot(el.slotMe, '', 'me');
+    setSlot(el.slotFoe, '', 'foe');
+    el.verdict.textContent = '择一势按下去，对手同时亮牌';
+    el.verdict.className = 'verdict';
+    el.stage.classList.remove('hit');
+  }
+
+  function showThinking(node, on){
+    var g = node.querySelector('.glyph');
+    node.classList.remove('pop', 'from-foe');
+    if (on){
+      node.classList.remove('empty');
+      node.classList.add('thinking');
+      g.textContent = '……';
+      g.className = 'glyph';
+    } else {
+      node.classList.remove('thinking');
+    }
+  }
+
+  function floater(node, delta){
+    var span = document.createElement('span');
+    span.className = 'floater ' + (delta > 0 ? 'heal' : 'dmg');
+    span.textContent = (delta > 0 ? '+' : '−') + Math.abs(delta);
+    node.appendChild(span);
+    setTimeout(function(){ if (span.parentNode) span.parentNode.removeChild(span); }, 1000);
+  }
+
+  /* ===== 规则 ===== */
+  function resolveRound(me, foe){
+    var meFull = S.qi.me >= MAX_QI;
+    var foeFull = S.qi.foe >= MAX_QI;
+    var out = {
+      dMe: 0, dFoe: 0, meQi: 0, foeQi: 0,
+      consumeMe: false, consumeFoe: false,
+      text: '', tone: 'none', kind: 'none'
+    };
+
+    if (me === '攻') out.consumeMe = meFull;
+    if (foe === '攻') out.consumeFoe = foeFull;
+
+    if (me === '攻' && foe === '蓄'){
+      if (meFull){ out.dFoe = -DMG.heavy; out.text = '破防重击贯穿蓄势 · 对手 −32'; }
+      else { out.dFoe = -DMG.hit; out.text = '抢攻命中，蓄势被打断 · 对手 −18'; }
+      out.tone = 'me'; out.kind = 'hit';
+
+    } else if (me === '攻' && foe === '防'){
+      if (meFull){
+        out.dFoe = -DMG.heavy; out.text = '破防重击击穿守势 · 对手 −32';
+        out.tone = 'me'; out.kind = 'hit';
+      } else {
+        out.dMe = -DMG.reflect; out.text = '被挡下，力道反震 · 你 −5';
+        out.tone = 'foe'; out.kind = 'block';
+      }
+
+    } else if (me === '攻' && foe === '攻'){
+      out.text = '两股力道对撞，谁也没碰到谁'; out.kind = 'block';
+
+    } else if (me === '防' && foe === '攻'){
+      if (foeFull){
+        out.dMe = -DMG.heavy; out.text = '对手破防重击，守势被击穿 · 你 −32';
+        out.tone = 'foe'; out.kind = 'hit';
+      } else {
+        out.dFoe = -DMG.reflect; out.text = '你收势挡下，对手反震 · 对手 −5';
+        out.tone = 'me'; out.kind = 'block';
+      }
+
+    } else if (me === '防' && foe === '蓄'){
+      if (foeFull){
+        out.dFoe = DMG.heal;
+        out.text = '你挡下蓄劲，对手转手养气 · 对手 +8';
+      } else {
+        out.foeQi = 1;
+        out.text = '你挡下蓄劲，但气已入体 · 对手内力 +1';
+      }
+      out.tone = 'both'; out.kind = 'build';
+
+    } else if (me === '防' && foe === '防'){
+      out.text = '双方各自收势，一回合空过';
+
+    } else if (me === '蓄' && foe === '攻'){
+      if (foeFull){
+        out.dMe = -DMG.heavy; out.text = '蓄势被打断，还吃了破防重击 · 你 −32';
+      } else {
+        out.dMe = -DMG.hit; out.text = '蓄势被打断 · 你 −18';
+      }
+      out.tone = 'foe'; out.kind = 'hit';
+
+    } else if (me === '蓄' && foe === '防'){
+      if (meFull){
+        out.dMe = DMG.heal;
+        out.text = '守势挡下蓄劲，你转手养气 · 气血 +8';
+      } else {
+        out.meQi = 1;
+        out.text = '蓄劲被挡下，但气已入体 · 内力 +1';
+      }
+      out.tone = 'both'; out.kind = 'build';
+
+    } else {
+      if (meFull){ out.dMe = DMG.heal; } else { out.meQi = 1; }
+      if (foeFull){ out.dFoe = DMG.heal; } else { out.foeQi = 1; }
+      out.text = (meFull && foeFull) ? '双方同时养气，各回 8 点气血' : '双方同时蓄势，内力各涨一格';
+      out.tone = 'both'; out.kind = 'build';
+    }
+    return out;
+  }
+
+  function commit(out){
+    S.qi.me = out.consumeMe ? 0 : Math.min(MAX_QI, S.qi.me + out.meQi);
+    S.qi.foe = out.consumeFoe ? 0 : Math.min(MAX_QI, S.qi.foe + out.foeQi);
+    S.hp.me = clampHp(S.hp.me + out.dMe);
+    S.hp.foe = clampHp(S.hp.foe + out.dFoe);
+  }
+
+  function sumOf(out){
+    var parts = [];
+    if (out.dFoe) parts.push('对手 ' + (out.dFoe > 0 ? '+' : '−') + Math.abs(out.dFoe));
+    if (out.dMe) parts.push('你 ' + (out.dMe > 0 ? '+' : '−') + Math.abs(out.dMe));
+    if (out.meQi || out.foeQi){
+      if (out.meQi && out.foeQi) parts.push('内力 +1 / +1');
+      else if (out.meQi) parts.push('内力 +1');
+      else parts.push('对手内力 +1');
+    }
+    if (out.consumeMe && out.consumeFoe) parts.push('双方内力清零');
+    else if (out.consumeMe) parts.push('你内力清零');
+    else if (out.consumeFoe) parts.push('对手内力清零');
+    return parts.join(' · ') || '无伤无得';
+  }
+
+  /* ===== 对手 =====
+     只依据「此前」的出手习惯与明面上的气血、内力做判断，
+     并且保留固定比例的纯随机，避免每次都像被看穿。 */
+  var DIFF = {
+    '新手': { read: 0.35, situ: 0.5, rand: 0.5 },
+    '老手': { read: 0.7, situ: 1, rand: 0.28 },
+    '心机': { read: 1, situ: 1.4, rand: 0.12 }
+  };
+
+  function aiChoose(){
+    var cfg = DIFF[S.difficulty] || DIFF['老手'];
+    var keys = ['攻', '防', '蓄'];
+
+    if (Math.random() < cfg.rand) return keys[Math.floor(Math.random() * 3)];
+
+    var w = { '攻': 1, '防': 1, '蓄': 1 };
+    var cnt = { '攻': 0, '防': 0, '蓄': 0 };
+    var rec = S.recent.slice(-3);
+    rec.forEach(function(m){ if (cnt[m] !== undefined) cnt[m]++; });
+
+    if (rec.length){
+      var n = rec.length;
+      w['防'] += 1.5 * (cnt['攻'] / n) * cfg.read;   // 你常出拳，它就守
+      w['攻'] += 1.5 * (cnt['蓄'] / n) * cfg.read;   // 你常蓄，它就打断
+      w['蓄'] += 1.2 * (cnt['防'] / n) * cfg.read;   // 你常守，它就攒气穿防
+    }
+
+    var q = S.qi.foe, p = S.qi.me;
+    if (q >= MAX_QI){ w['攻'] += 2 * cfg.situ; w['蓄'] *= 0.45; }
+    else if (q === 2){ w['攻'] += 0.5 * cfg.situ; w['蓄'] += 0.6 * cfg.situ; }
+    if (p >= MAX_QI){ w['攻'] += 1 * cfg.situ; w['防'] *= 0.55; }
+    if (S.hp.foe <= 40 && q < MAX_QI) w['蓄'] += 0.7 * cfg.situ;
+    if (S.hp.foe <= 24) w['攻'] += 0.55 * cfg.situ;
+    if (S.hp.me <= 30) w['防'] += 0.3 * cfg.situ;
+
+    var ws = keys.map(function(k){
+      var v = Math.max(0.15, Math.min(2.8, w[k]));
+      return v * (1 + (Math.random() - 0.5) * 0.3);
+    });
+    var sum = ws[0] + ws[1] + ws[2];
+    var r = Math.random() * sum;
+    for (var i = 0; i < keys.length; i++){
+      r -= ws[i];
+      if (r <= 0) return keys[i];
+    }
+    return '蓄';
+  }
+
+  /* ===== 一回合 ===== */
+  async function play(move){
+    if (S.phase !== 'ready') return;
+    S.phase = 'resolving';
+    el.actions.classList.add('locked');
+    document.querySelectorAll('.btn').forEach(function(b){ b.classList.remove('is-chosen'); });
+    var btn = document.querySelector('.btn[data-move="' + move + '"]');
+    if (btn) btn.classList.add('is-chosen');
+
+    resetStage();
+    el.verdict.textContent = '双方同时落势……';
+    sfx('tap');
+    showThinking(el.slotMe, true);
+    showThinking(el.slotFoe, true);
+
+    await wait(300);
+    // 对手只依据你「此前」的出手来猜，此刻它并不知道你落的是哪一手
+    var foe = aiChoose();
+
+    showThinking(el.slotMe, false);
+    showThinking(el.slotFoe, false);
+    setSlot(el.slotMe, move, 'me');
+    setSlot(el.slotFoe, foe, 'foe');
+    S.recent.push(move);
+    if (S.recent.length > 8) S.recent.shift();
+    sfx('tap');
+    await wait(240);
+
+    var out = resolveRound(move, foe);
+    commit(out);
+    render();
+
+    el.verdict.textContent = out.text;
+    el.verdict.className = 'verdict tone-' + out.tone;
+
+    if (out.kind === 'hit'){
+      el.stage.classList.remove('hit');
+      void el.stage.offsetWidth;
+      el.stage.classList.add('hit');
+      sfx('hit');
+    } else if (out.kind === 'block'){ sfx('block'); }
+    else if (out.kind === 'build'){ sfx('build'); }
+
+    if (out.dMe) floater(el.slotMe, out.dMe);
+    if (out.dFoe) floater(el.slotFoe, out.dFoe);
+
+    var logTone = (out.dFoe < 0 || out.dMe > 0) ? 'me' : (out.dMe < 0 ? 'foe' : '');
+    S.log.push({ round: S.round, me: move, foe: foe, sum: sumOf(out), tone: logTone });
+    renderLog();
+
+    await wait(440);
+
+    if (S.hp.me <= 0 || S.hp.foe <= 0){
+      endGame();
+      return;
+    }
+
+    S.round++;
+    S.phase = 'ready';
+    el.actions.classList.remove('locked');
+    render();
+  }
+
+  function endGame(){
+    S.phase = 'over';
+    el.actions.classList.add('locked');
+    var win = S.hp.foe <= 0 && S.hp.me > 0;
+    var draw = S.hp.foe <= 0 && S.hp.me <= 0;
+    var w = win ? 'win' : draw ? 'draw' : 'lose';
+
+    el.seal.textContent = win ? '胜' : draw ? '和' : '负';
+    el.seal.className = 'seal ' + w;
+    el.resultTitle.textContent = win ? '对手的气散了' : draw ? '两败俱伤' : '你被读穿了';
+    el.resultLead.textContent = win
+      ? '你把对手的气血打到了零。想再赢一次，可以换个火候。'
+      : draw
+        ? '同一回合里，双方的气血一起见底。'
+        : '气血先见底的是你。回看战报，对手读的多半是你最近的三手。';
+    el.statRounds.textContent = S.log.length;
+    el.statMe.textContent = S.hp.me;
+    el.statFoe.textContent = S.hp.foe;
+    sfx('end');
+    setTimeout(function(){ el.result.hidden = false; }, 480);
+  }
+
+  function startGame(){
+    S.hp = { me: MAX_HP, foe: MAX_HP };
+    S.qi = { me: 0, foe: 0 };
+    S.round = 1;
+    S.log = [];
+    S.recent = [];
+    S.phase = 'ready';
+    el.result.hidden = true;
+    el.intro.hidden = true;
+    el.actions.classList.remove('locked');
+    document.querySelectorAll('.btn').forEach(function(b){ b.classList.remove('is-chosen'); });
+    resetStage();
+    render();
+    renderLog();
+  }
+
+  /* ===== 事件 ===== */
+  el.actions.addEventListener('click', function(e){
+    var b = e.target.closest ? e.target.closest('.btn') : null;
+    if (b && b.dataset.move) play(b.dataset.move);
+  });
+
+  document.addEventListener('keydown', function(e){
+    var move = KEY_MAP[e.key];
+    if (!move || S.phase !== 'ready') return;
+    if (!el.intro.hidden || !el.rules.hidden || !el.result.hidden) return;
+    play(move);
+  });
+
+  document.querySelectorAll('.seg-btn[data-diff]').forEach(function(b){
+    b.addEventListener('click', function(){
+      S.difficulty = b.dataset.diff;
+      document.querySelectorAll('.seg-btn[data-diff]').forEach(function(x){
+        x.setAttribute('aria-pressed', x === b ? 'true' : 'false');
+      });
+      el.foeLevel.textContent = S.difficulty;
+    });
+  });
+
+  el.soundBtn.addEventListener('click', function(){
+    S.sound = !S.sound;
+    el.soundBtn.textContent = S.sound ? '音效 · 开' : '音效 · 关';
+    el.soundBtn.setAttribute('aria-pressed', S.sound ? 'true' : 'false');
+    if (S.sound) sfx('tap');
+  });
+
+  el.rulesBtn.addEventListener('click', function(){ el.rules.hidden = false; });
+  el.introRulesBtn.addEventListener('click', function(){ el.rules.hidden = false; });
+  el.rulesCloseBtn.addEventListener('click', function(){ el.rules.hidden = true; });
+  el.rules.addEventListener('click', function(e){ if (e.target === el.rules) el.rules.hidden = true; });
+  document.addEventListener('keydown', function(e){
+    if (e.key === 'Escape' && !el.rules.hidden) el.rules.hidden = true;
+  });
+
+  el.startBtn.addEventListener('click', startGame);
+  el.againBtn.addEventListener('click', startGame);
+  el.backDiffBtn.addEventListener('click', function(){
+    el.result.hidden = true;
+    el.intro.hidden = false;
+    S.phase = 'intro';
+  });
+
+  /* 浮层打开时锁住背景滚动 */
+  function syncScrollLock(){
+    var open = !el.intro.hidden || !el.rules.hidden || !el.result.hidden;
+    document.body.style.overflow = open ? 'hidden' : '';
+  }
+  var lockObserver = new MutationObserver(syncScrollLock);
+  [el.intro, el.rules, el.result].forEach(function(n){
+    lockObserver.observe(n, { attributes: true, attributeFilter: ['hidden'] });
+  });
+
+  /* ===== 初始 ===== */
+  el.soundBtn.textContent = S.sound ? '音效 · 开' : '音效 · 关';
+  el.soundBtn.setAttribute('aria-pressed', S.sound ? 'true' : 'false');
+  resetStage();
+  render();
+  renderLog();
+  syncScrollLock();
+})();
+</script>
+
+</body>
+</html>
