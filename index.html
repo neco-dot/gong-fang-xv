@@ -235,6 +235,36 @@
     font-family:var(--sans);font-size:11.5px;letter-spacing:.1em;border-bottom:1px solid rgba(239,231,214,.2);
   }
   .link-btn:hover{color:var(--paper)}
+  .modes{display:flex;border:1px solid var(--line);border-radius:3px;overflow:hidden}
+  .mode-btn{
+    appearance:none;background:transparent;border:0;color:var(--paper-dim);font-family:var(--sans);
+    font-size:12px;letter-spacing:.06em;padding:0 11px;min-height:38px;cursor:pointer;
+    transition:color .15s,background .15s;
+  }
+  .mode-btn + .mode-btn{border-left:1px solid var(--line)}
+  .mode-btn:hover{color:var(--paper);background:rgba(239,231,214,.04)}
+  .mode-btn[aria-pressed="true"]{color:var(--xu);background:rgba(215,162,68,.08)}
+  .modes.locked .mode-btn{opacity:.5;pointer-events:none}
+
+  /* 联机房 */
+  .room-field{margin:0 0 18px}
+  .room-input{
+    width:100%;appearance:none;background:var(--ink-3);border:1px solid var(--line);border-radius:3px;
+    color:var(--paper);font-family:var(--sans);font-size:13px;letter-spacing:.04em;padding:11px 12px;
+  }
+  .room-input:focus{outline:2px solid var(--paper);outline-offset:2px}
+  .room-grid{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin:0 0 14px}
+  .room-grid .ghost{width:100%;justify-content:center;text-align:center}
+  .room-status{
+    margin:0 0 14px;padding:10px 12px;border-left:2px solid var(--line);border-radius:2px;
+    background:rgba(239,231,214,.04);font-size:11.5px;line-height:1.7;color:var(--paper-dim);
+    min-height:20px;word-break:break-all;
+  }
+  .room-status.idle{border-left-color:var(--muted)}
+  .room-status.ok{border-left-color:var(--fang);color:#b9d4cb}
+  .room-status.bad{border-left-color:var(--bad);color:#e2a594}
+  .room-note{margin:0;padding:11px 12px;border-left:2px solid var(--xu);background:rgba(215,162,68,.06);
+    font-size:11px;line-height:1.8;color:var(--paper-dim)}
 
   /* 规则 */
   .rules-grid{display:grid;grid-template-columns:104px 1fr;gap:0 14px}
@@ -313,6 +343,10 @@
       <span class="sub">攻 · 防 · 蓄</span>
     </div>
     <div class="top-actions">
+      <div class="modes" id="modes" role="group" aria-label="对局模式">
+        <button class="mode-btn" id="modeAiBtn" type="button" aria-pressed="true">打 AI</button>
+        <button class="mode-btn" id="modeNetBtn" type="button" aria-pressed="false">联机</button>
+      </div>
       <button class="ghost" id="soundBtn" type="button" aria-pressed="true">音效 · 开</button>
       <button class="ghost" id="rulesBtn" type="button">怎么打</button>
     </div>
@@ -377,7 +411,7 @@
           <span class="g">攻</span><span class="t">抢先出手</span><span class="h" data-hint>命中 −18</span>
         </button>
         <button class="btn" type="button" data-move="防" title="键盘 2">
-          <span class="g">防</span><span class="t">化解来势</span><span class="h">挡下 · 反震 −5</span>
+          <span class="g">防</span><span class="t">化解来势</span><span class="h">挡下 · 反震 −15</span>
         </button>
         <button class="btn" type="button" data-move="蓄" title="键盘 3">
           <span class="g">蓄</span><span class="t">积攒内力</span><span class="h" data-hint>内力 +1</span>
@@ -410,7 +444,7 @@
         <div class="legend">
           <ul>
             <li><b class="mv-gong">攻</b><span>打断蓄势，命中 −18</span></li>
-            <li><b class="mv-fang">防</b><span>挡下攻击，攻方反震 −5</span></li>
+            <li><b class="mv-fang">防</b><span>挡下攻击，攻方反震 −15</span></li>
             <li><b class="mv-xu">蓄</b><span>满三格后，攻可无视防</span></li>
           </ul>
         </div>
@@ -460,20 +494,20 @@
       <div class="pair"><b class="mv-gong">攻</b><i>×</i><b class="mv-xu">蓄</b></div>
       <p class="txt"><strong>你打中。</strong>蓄方 −18 气血，蓄势作废。</p>
       <div class="pair"><b class="mv-xu">蓄</b><i>×</i><b class="mv-fang">防</b></div>
-      <p class="txt"><strong>守得住手，守不住气。</strong>这一手不伤人，但蓄方内力照涨一格；已满格则回 8 气血。</p>
+      <p class="txt"><strong>守得住手，守不住气。</strong>这一手不伤人，但蓄方内力照涨一格；已满格则蓄而不发，空过。</p>
       <div class="pair"><b class="mv-gong">攻</b><i>×</i><b class="mv-gong">攻</b></div>
       <p class="txt"><strong>互相抵消。</strong>两股力道对撞，双方无伤。</p>
       <div class="pair"><b class="mv-fang">防</b><i>×</i><b class="mv-fang">防</b></div>
       <p class="txt"><strong>无事发生。</strong>各自收势，一回合空过。</p>
       <div class="pair"><b class="mv-gong">攻</b><i>×</i><b class="mv-fang">防</b></div>
-      <p class="txt"><strong>被挡下。</strong>攻方受反震 −5，守方无伤。</p>
+      <p class="txt"><strong>被挡下。</strong>攻方受反震 −15，守方无伤。</p>
       <div class="pair"><b class="mv-xu">蓄</b><i>×</i><b class="mv-xu">蓄</b></div>
-      <p class="txt"><strong>双方各涨一格。</strong>若已满格，这一手改为养气，回 8 气血。</p>
+      <p class="txt"><strong>双方各涨一格。</strong>若已满格，这一手改为蓄而不发，各自空过。</p>
     </div>
     <p class="note">
-      <b>别一直防。</b>防能挡下攻，却挡不住蓄的气：对手照涨内力，满三格那一击直接穿防。<br>
-      <b>满三格内力</b>时，按【攻】释放破防重击：无视【防】，伤害 32，但内力清零。<br>
-      按【蓄】则改为养气，回 8 气血并保留满格内力。被反震、被挡下也会消耗满格内力。
+      <b>别一直出攻。</b>满气后【攻】虽能穿防，但只能打一下，之后气就空了，得重新蓄。对手会在你蓄气时出手打断你。<br>
+      <b>满三格内力</b>时，按【攻】释放破防重击：无视【防】，伤害 24，但内力清零。<br>
+      按【蓄】则改为蓄而不发（空过，保留满格内力）。被反震、被挡下也会消耗满格内力。
     </p>
     <div class="actions-row" style="margin-top:18px">
       <button class="primary" id="rulesCloseBtn" type="button" style="letter-spacing:.1em">知道了</button>
@@ -500,12 +534,38 @@
   </div>
 </div>
 
+<!-- ===== 联机房浮层 ===== -->
+<div class="ov" id="room" hidden>
+  <div class="card" role="dialog" aria-modal="true" aria-labelledby="roomTitle" style="width:min(560px,100%)">
+    <h1 class="title" id="roomTitle" style="font-size:26px">联机对战</h1>
+    <p class="lead" style="margin-bottom:16px">点对点直连。一方「创建」邀请码，另一方「加入」生成回执码，再「交换信令」即可开打。</p>
+    <div class="room-field">
+      <div class="field-label" id="roomInputLabel">房间码 / 回执码</div>
+      <input class="room-input" id="roomInput" type="text" autocomplete="off" spellcheck="false" placeholder="在这里粘贴对方的码">
+    </div>
+    <div class="room-grid">
+      <button class="ghost" id="roomCreateBtn" type="button">创建房间（我是A）</button>
+      <button class="ghost" id="roomJoinBtn" type="button">加入房间（我是B）</button>
+      <button class="ghost" id="roomExchangeBtn" type="button">交换信令</button>
+      <button class="ghost" id="roomCopyBtn" type="button">复制信令码</button>
+    </div>
+    <p class="room-status idle" id="roomStatus" aria-live="polite">尚未创建或加入房间。</p>
+    <p class="room-note">
+      <b>三步连接：</b>① A 点「创建房间」生成邀请码发给 B；② B 把邀请码粘进输入框点「加入房间」，生成回执码发回给 A；③ A 把回执码粘进输入框点「交换信令」，两侧「已连接」后即可同时落势。<br>
+      <b>本机视角：</b>创建方始终显示在「你」这一侧（A 视角）；加入方（B 视角）你的气血显示在下方、对手在上方。胜负结果都会换算成你本地视角的「胜 / 负 / 和」。
+    </p>
+    <div class="actions-row" style="margin-top:18px">
+      <button class="link-btn" id="roomCloseBtn" type="button">返回</button>
+    </div>
+  </div>
+</div>
+
 <script>
 (function(){
   'use strict';
 
   var MAX_HP = 100, MAX_QI = 3;
-  var DMG = { hit: 18, heavy: 32, reflect: 5, heal: 8 };
+  var DMG = { hit: 18, heavy: 24, reflect: 15, heal: 0 };
   var reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   var coarse = window.matchMedia('(hover: none) and (pointer: coarse)').matches;
 
@@ -520,7 +580,11 @@
     startBtn: $('startBtn'), introRulesBtn: $('introRulesBtn'), rulesCloseBtn: $('rulesCloseBtn'),
     seal: $('resultSeal'), resultTitle: $('resultTitle'), resultLead: $('resultLead'),
     statRounds: $('statRounds'), statMe: $('statMe'), statFoe: $('statFoe'),
-    againBtn: $('againBtn'), backDiffBtn: $('backDiffBtn')
+    againBtn: $('againBtn'), backDiffBtn: $('backDiffBtn'),
+    modes: $('modes'), modeAiBtn: $('modeAiBtn'), modeNetBtn: $('modeNetBtn'),
+    room: $('room'), roomInput: $('roomInput'), roomCreateBtn: $('roomCreateBtn'),
+    roomJoinBtn: $('roomJoinBtn'), roomExchangeBtn: $('roomExchangeBtn'), roomCopyBtn: $('roomCopyBtn'),
+    roomStatus: $('roomStatus'), roomCloseBtn: $('roomCloseBtn')
   };
 
   var S = {
@@ -531,7 +595,8 @@
     recent: [],
     log: [],
     difficulty: '老手',
-    sound: !coarse
+    sound: !coarse,
+    mode: 'ai'
   };
 
   var MOVE_CLASS = { '攻': 'mv-gong', '防': 'mv-fang', '蓄': 'mv-xu' };
@@ -616,8 +681,8 @@
     var atkHint = document.querySelector('.btn[data-move="攻"] [data-hint]');
     var xuHint = document.querySelector('.btn[data-move="蓄"] [data-hint]');
     if (S.qi.me >= MAX_QI){
-      atkHint.textContent = '破防重击 · 32';
-      xuHint.textContent = '养气回血 · +8';
+      atkHint.textContent = '破防重击 · 24';
+      xuHint.textContent = '蓄而不发 · 空过';
     } else {
       atkHint.textContent = '命中 −18';
       xuHint.textContent = '内力 +1';
@@ -702,16 +767,16 @@
     if (foe === '攻') out.consumeFoe = foeFull;
 
     if (me === '攻' && foe === '蓄'){
-      if (meFull){ out.dFoe = -DMG.heavy; out.text = '破防重击贯穿蓄势 · 对手 −32'; }
+      if (meFull){ out.dFoe = -DMG.heavy; out.text = '破防重击贯穿蓄势 · 对手 −24'; }
       else { out.dFoe = -DMG.hit; out.text = '抢攻命中，蓄势被打断 · 对手 −18'; }
       out.tone = 'me'; out.kind = 'hit';
 
     } else if (me === '攻' && foe === '防'){
       if (meFull){
-        out.dFoe = -DMG.heavy; out.text = '破防重击击穿守势 · 对手 −32';
+        out.dFoe = -DMG.heavy; out.text = '破防重击击穿守势 · 对手 −24';
         out.tone = 'me'; out.kind = 'hit';
       } else {
-        out.dMe = -DMG.reflect; out.text = '被挡下，力道反震 · 你 −5';
+        out.dMe = -DMG.reflect; out.text = '被挡下，力道反震 · 你 −15';
         out.tone = 'foe'; out.kind = 'block';
       }
 
@@ -720,21 +785,17 @@
 
     } else if (me === '防' && foe === '攻'){
       if (foeFull){
-        out.dMe = -DMG.heavy; out.text = '对手破防重击，守势被击穿 · 你 −32';
+        out.dMe = -DMG.heavy; out.text = '对手破防重击，守势被击穿 · 你 −24';
         out.tone = 'foe'; out.kind = 'hit';
       } else {
-        out.dFoe = -DMG.reflect; out.text = '你收势挡下，对手反震 · 对手 −5';
+        out.dFoe = -DMG.reflect; out.text = '你收势挡下，对手反震 · 对手 −15';
         out.tone = 'me'; out.kind = 'block';
       }
 
     } else if (me === '防' && foe === '蓄'){
-      if (foeFull){
-        out.dFoe = DMG.heal;
-        out.text = '你挡下蓄劲，对手转手养气 · 对手 +8';
-      } else {
-        out.foeQi = 1;
-        out.text = '你挡下蓄劲，但气已入体 · 对手内力 +1';
-      }
+      // 蓄已被禁回血：满气时蓄不再回血，仅保留满气（空过）
+      out.foeQi = foeFull ? 0 : 1;
+      out.text = foeFull ? '你挡下蓄劲，对手蓄而不发，空过' : '你挡下蓄劲，但气已入体 · 对手内力 +1';
       out.tone = 'both'; out.kind = 'build';
 
     } else if (me === '防' && foe === '防'){
@@ -742,26 +803,24 @@
 
     } else if (me === '蓄' && foe === '攻'){
       if (foeFull){
-        out.dMe = -DMG.heavy; out.text = '蓄势被打断，还吃了破防重击 · 你 −32';
+        out.dMe = -DMG.heavy; out.text = '蓄势被打断，还吃了破防重击 · 你 −24';
       } else {
         out.dMe = -DMG.hit; out.text = '蓄势被打断 · 你 −18';
       }
       out.tone = 'foe'; out.kind = 'hit';
 
     } else if (me === '蓄' && foe === '防'){
-      if (meFull){
-        out.dMe = DMG.heal;
-        out.text = '守势挡下蓄劲，你转手养气 · 气血 +8';
-      } else {
-        out.meQi = 1;
-        out.text = '蓄劲被挡下，但气已入体 · 内力 +1';
-      }
+      // 蓄已被禁回血：满气时蓄不再回血，仅保留满气
+      out.meQi = meFull ? 0 : 1;
+      out.text = meFull ? '守势挡下蓄劲，你蓄而不发，空过' : '蓄劲被挡下，但气已入体 · 内力 +1';
       out.tone = 'both'; out.kind = 'build';
 
     } else {
-      if (meFull){ out.dMe = DMG.heal; } else { out.meQi = 1; }
-      if (foeFull){ out.dFoe = DMG.heal; } else { out.foeQi = 1; }
-      out.text = (meFull && foeFull) ? '双方同时养气，各回 8 点气血' : '双方同时蓄势，内力各涨一格';
+      // 蓄 vs 蓄：禁回血，满气时仅保留满气（空过），未满则各涨一格
+      out.meQi = meFull ? 0 : 1;
+      out.foeQi = foeFull ? 0 : 1;
+      out.text = (meFull && foeFull) ? '双方同时蓄而不发，各自空过'
+        : (meFull ? '你蓄而不发，对手内力 +1' : (foeFull ? '你内力 +1，对手蓄而不发' : '双方同时蓄势，内力各涨一格'));
       out.tone = 'both'; out.kind = 'build';
     }
     return out;
@@ -816,12 +875,22 @@
       w['蓄'] += 1.2 * (cnt['防'] / n) * cfg.read;   // 你常守，它就攒气穿防
     }
 
+    // 反制「无脑连攻」：玩家最近两手下都是「攻」→ AI 果断连续「防」惩罚（反震 −15）
+    var streak = S.recent.slice(-2);
+    if (streak.length === 2 && streak[0] === '攻' && streak[1] === '攻'){
+      w['防'] += 2.6 * cfg.situ;
+      w['攻'] *= 0.35;
+    }
+
     var q = S.qi.foe, p = S.qi.me;
     if (q >= MAX_QI){ w['攻'] += 2 * cfg.situ; w['蓄'] *= 0.45; }
     else if (q === 2){ w['攻'] += 0.5 * cfg.situ; w['蓄'] += 0.6 * cfg.situ; }
-    if (p >= MAX_QI){ w['攻'] += 1 * cfg.situ; w['防'] *= 0.55; }
-    if (S.hp.foe <= 40 && q < MAX_QI) w['蓄'] += 0.7 * cfg.situ;
-    if (S.hp.foe <= 24) w['攻'] += 0.55 * cfg.situ;
+    // 关键修复：玩家满气时，防挡不住破防重击，出防等于送死；
+    // 此时 AI 应弃防，改为对拼「攻」（相消并把双方气都清掉）或赌「蓄」。
+    if (p >= MAX_QI){ w['攻'] += 2.2 * cfg.situ; w['防'] *= 0.12; w['蓄'] += 0.4 * cfg.situ; }
+    // 回血已删除：AI 血低时不再寄望蓄回血，改为提高攻/防的搏命权重
+    if (S.hp.foe <= 40 && q < MAX_QI) w['攻'] += 0.4 * cfg.situ;
+    if (S.hp.foe <= 24){ w['攻'] += 0.7 * cfg.situ; w['防'] += 0.3 * cfg.situ; }
     if (S.hp.me <= 30) w['防'] += 0.3 * cfg.situ;
 
     var ws = keys.map(function(k){
@@ -851,6 +920,12 @@
     sfx('tap');
     showThinking(el.slotMe, true);
     showThinking(el.slotFoe, true);
+
+    if (S.mode === 'net'){
+      // 联机：只发本地出手，等待双方都落势后再结算
+      netPick(move);
+      return;
+    }
 
     await wait(300);
     // 对手只依据你「此前」的出手来猜，此刻它并不知道你落的是哪一手
@@ -903,18 +978,25 @@
   function endGame(){
     S.phase = 'over';
     el.actions.classList.add('locked');
-    var win = S.hp.foe <= 0 && S.hp.me > 0;
-    var draw = S.hp.foe <= 0 && S.hp.me <= 0;
+    // 联机下本机可能是 foe 侧，把结果换算回本地视角
+    var win, draw;
+    if (S.mode === 'net' && netSide === 'foe'){
+      win = S.hp.me <= 0 && S.hp.foe > 0;
+      draw = S.hp.me <= 0 && S.hp.foe <= 0;
+    } else {
+      win = S.hp.foe <= 0 && S.hp.me > 0;
+      draw = S.hp.foe <= 0 && S.hp.me <= 0;
+    }
     var w = win ? 'win' : draw ? 'draw' : 'lose';
 
     el.seal.textContent = win ? '胜' : draw ? '和' : '负';
     el.seal.className = 'seal ' + w;
-    el.resultTitle.textContent = win ? '对手的气散了' : draw ? '两败俱伤' : '你被读穿了';
+    el.resultTitle.textContent = win ? '对方的气散了' : draw ? '两败俱伤' : '你被读穿了';
     el.resultLead.textContent = win
-      ? '你把对手的气血打到了零。想再赢一次，可以换个火候。'
+      ? (S.mode === 'net' ? '你把对方的气血打到了零。' : '你把对手的气血打到了零。想再赢一次，可以换个火候。')
       : draw
         ? '同一回合里，双方的气血一起见底。'
-        : '气血先见底的是你。回看战报，对手读的多半是你最近的三手。';
+        : (S.mode === 'net' ? '气血先见底的是你。' : '气血先见底的是你。回看战报，对手读的多半是你最近的三手。');
     el.statRounds.textContent = S.log.length;
     el.statMe.textContent = S.hp.me;
     el.statFoe.textContent = S.hp.foe;
@@ -929,13 +1011,24 @@
     S.log = [];
     S.recent = [];
     S.phase = 'ready';
+    net.cur = { meMove: { sent: false, move: '' }, foeMove: { sent: false, move: '' }, resolved: false };
     el.result.hidden = true;
     el.intro.hidden = true;
+    el.room.hidden = true;
     el.actions.classList.remove('locked');
     document.querySelectorAll('.btn').forEach(function(b){ b.classList.remove('is-chosen'); });
     resetStage();
     render();
     renderLog();
+  }
+
+  function backToIntro(){
+    el.result.hidden = true;
+    el.room.hidden = true;
+    el.intro.hidden = false;
+    S.mode = 'ai';
+    S.phase = 'intro';
+    renderModes();
   }
 
   /* ===== 事件 ===== */
@@ -947,7 +1040,7 @@
   document.addEventListener('keydown', function(e){
     var move = KEY_MAP[e.key];
     if (!move || S.phase !== 'ready') return;
-    if (!el.intro.hidden || !el.rules.hidden || !el.result.hidden) return;
+    if (!el.intro.hidden || !el.rules.hidden || !el.result.hidden || !el.room.hidden) return;
     play(move);
   });
 
@@ -968,6 +1061,10 @@
     if (S.sound) sfx('tap');
   });
 
+  /* ===== 模式切换 ===== */
+  el.modeAiBtn.addEventListener('click', setModeAi);
+  el.modeNetBtn.addEventListener('click', setModeNet);
+
   el.rulesBtn.addEventListener('click', function(){ el.rules.hidden = false; });
   el.introRulesBtn.addEventListener('click', function(){ el.rules.hidden = false; });
   el.rulesCloseBtn.addEventListener('click', function(){ el.rules.hidden = true; });
@@ -977,26 +1074,396 @@
   });
 
   el.startBtn.addEventListener('click', startGame);
-  el.againBtn.addEventListener('click', startGame);
-  el.backDiffBtn.addEventListener('click', function(){
-    el.result.hidden = true;
-    el.intro.hidden = false;
-    S.phase = 'intro';
+  el.againBtn.addEventListener('click', function(){
+    // 联机：双方协商重开（广播 restart 后本地也重开，对方收到 restart 再重开）
+    if (S.mode === 'net' && net.ready && dc && dc.readyState === 'open'){
+      try { dc.send(JSON.stringify({ t: 'restart' })); } catch(e){}
+    }
+    startGame();
   });
+  el.backDiffBtn.addEventListener('click', backToIntro);
 
   /* 浮层打开时锁住背景滚动 */
   function syncScrollLock(){
-    var open = !el.intro.hidden || !el.rules.hidden || !el.result.hidden;
+    var open = !el.intro.hidden || !el.rules.hidden || !el.result.hidden || !el.room.hidden;
     document.body.style.overflow = open ? 'hidden' : '';
   }
   var lockObserver = new MutationObserver(syncScrollLock);
-  [el.intro, el.rules, el.result].forEach(function(n){
+  [el.intro, el.rules, el.result, el.room].forEach(function(n){
     lockObserver.observe(n, { attributes: true, attributeFilter: ['hidden'] });
   });
+
+  el.roomCloseBtn.addEventListener('click', function(){
+    el.room.hidden = true;
+    if (S.phase === 'intro') el.intro.hidden = false;
+  });
+  el.room.addEventListener('click', function(e){ if (e.target === el.room) el.room.hidden = true; });
+
+  /* ===== 联机（WebRTC 点对点，房间码信令） ===== */
+  var ICE = { urls: 'stun:stun.l.google.com:19302' };
+  var pc = null, dc = null, netSide = null, isHost = false;
+  var pendingSignal = '';   // 未经交换的远端 SDP
+  var net = {           // 每回合重置的联机回合状态
+    ready: false, stopped: false,
+    cur: { meMove: { sent: false, move: '' }, foeMove: { sent: false, move: '' }, resolved: false }
+  };
+
+  function netStatus(txt, cls){
+    el.roomStatus.textContent = txt;
+    el.roomStatus.className = 'room-status ' + (cls || 'idle');
+  }
+
+  function encodeB64u(str){
+    return btoa(unescape(encodeURIComponent(str)))
+      .replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  }
+  function decodeB64u(str){
+    str = str.replace(/-/g, '+').replace(/_/g, '/');
+    while (str.length % 4) str += '=';
+    return decodeURIComponent(escape(atob(str)));
+  }
+
+  async function gatherSignal(){
+    // 等到 ICE 候选收集完成（含完整候选）或 3 秒兜底
+    if (pc.iceGatheringState === 'complete') return encodeB64u(JSON.stringify(pc.localDescription));
+    await new Promise(function(res){
+      var done = false;
+      function fin(){
+        if (done) return;
+        done = true;
+        pc.removeEventListener('icegatheringstatechange', chk);
+        res();
+      }
+      function chk(){
+        if (pc.iceGatheringState === 'complete') fin();
+      }
+      pc.addEventListener('icegatheringstatechange', chk);
+      setTimeout(fin, 3000);
+    });
+    return encodeB64u(JSON.stringify(pc.localDescription));
+  }
+
+  function netSend(obj){
+    if (dc && dc.readyState === 'open'){ dc.send(JSON.stringify(obj)); }
+  }
+
+  function localMove(){ return netSide === 'foe' ? net.cur.foeMove : net.cur.meMove; }
+
+  function netPick(move){
+    if (localMove().sent){ return; }   // 本回合已落势
+    net.cur[netSide === 'foe' ? 'foeMove' : 'meMove'] = { sent: true, move: move };
+    setSlot(el.slotMe, move, 'me');
+    el.verdict.textContent = '已落势，等待对方……';
+    netSend({ t: 'pick', move: move });
+    maybeResolve();
+  }
+
+  function maybeResolve(){
+    if (net.ready !== true || net.cur.resolved) return;
+    if (!net.cur.meMove.sent || !net.cur.foeMove.sent) return;
+    if (S.phase !== 'resolving') return;
+    net.cur.resolved = true;
+
+    // 双方都落势：本地独立 resolve（纯函数，结果一致），同步回状态
+    var aM = net.cur.meMove.move;
+    var bM = net.cur.foeMove.move;
+    var out = resolveRound(aM, bM);
+    commit(out);
+    render();
+
+    showThinking(el.slotMe, false);
+    showThinking(el.slotFoe, false);
+    setSlot(el.slotMe, netSide === 'me' ? aM : bM, 'me');
+    setSlot(el.slotFoe, netSide === 'me' ? bM : aM, 'foe');
+
+    el.verdict.textContent = out.text;
+    el.verdict.className = 'verdict tone-' + out.tone;
+    if (out.kind === 'hit'){ sfx('hit'); }
+    else if (out.kind === 'block'){ sfx('block'); }
+    else if (out.kind === 'build'){ sfx('build'); }
+
+    if (out.dMe) floater(el.slotMe, out.dMe);
+    if (out.dFoe) floater(el.slotFoe, out.dFoe);
+
+    var logTone = (out.dFoe < 0 || out.dMe > 0) ? 'me' : (out.dMe < 0 ? 'foe' : '');
+    var lm, fm;
+    if (netSide === 'me'){ lm = aM; fm = bM; }
+    else { lm = bM; fm = aM; }
+    S.log.push({ round: S.round, me: lm, foe: fm, sum: sumOf(out), tone: logTone });
+    renderLog();
+
+    var over = S.hp.me <= 0 || S.hp.foe <= 0;
+    // 房主负责推进下一回合（广播 next / over）；加入方等待房主指令
+    if (isHost){
+      if (over){
+        netSend({ t: 'over' });
+        endGame();
+      } else {
+        S.round++;
+        netSend({ t: 'next', round: S.round, hp: S.hp, qi: S.qi });
+        enterNetReady();
+      }
+    } else {
+      // 加入方：仅本地展示，回合数由房主下一次 next 同步
+      if (over){
+        // 等待房主广播 over；为稳妥，本地也结束（结果一致）
+        endGame();
+      }
+    }
+  }
+
+  function enterNetReady(){
+    net.cur = { meMove: { sent: false, move: '' }, foeMove: { sent: false, move: '' }, resolved: false };
+    S.phase = 'ready';
+    el.actions.classList.remove('locked');
+    resetStage();
+    render();
+  }
+
+  function resetNet(){
+    if (dc){
+      try{ dc.onmessage = null; dc.onopen = null; }catch(e){}
+      try{ dc.close(); }catch(e){}
+    }
+    dc = null;
+    if (pc){
+      try{ pc.onicecandidate = null; pc.oniceconnectionstatechange = null; pc.ondatachannel = null; }catch(e){}
+      try{ pc.close(); }catch(e){}
+    }
+    pc = null;
+    netSide = null; isHost = false;
+    pendingSignal = '';
+    net.ready = false; net.stopped = false;
+    net.cur = { meMove: { sent: false, move: '' }, foeMove: { sent: false, move: '' }, resolved: false };
+  }
+
+  function newPeer(){
+    resetNet();
+    if (!(window.RTCPeerConnection)){
+      netStatus('当前浏览器不支持 WebRTC（无公网/受限环境可能不可用）。', 'bad');
+      net.ready = true;
+      return null;
+    }
+    pc = new RTCPeerConnection({ iceServers: [ICE] });
+
+    dc = pc.createDataChannel('gfx');
+    dc.onopen = function(){ if (dc.readyState === 'open'){ netStatus('DataChannel 已打通。', 'ok'); } };
+    dc.onmessage = function(e){
+      var msg;
+      try{ msg = JSON.parse(e.data); }catch(err){ return; }
+      onSignal(msg);
+    };
+
+    pc.oniceconnectionstatechange = function(){
+      if (pc.iceConnectionState === 'failed'){
+        netStatus('连接失败。可能是网络无法直连（无公网/NAT），请重试或改用同一局域网。', 'bad');
+      }
+    };
+
+    return pc;
+  }
+
+  function onSignal(msg){
+    if (!msg || !msg.t) return;
+    if (msg.t === 'pick'){
+      if (msg.move !== '攻' && msg.move !== '防' && msg.move !== '蓄') return;
+      var target = netSide === 'me' ? 'foeMove' : 'meMove';
+      if (net.cur[target].sent) return;   // 双方各自只出一次
+      net.cur[target] = { sent: true, move: msg.move };
+      showThinking(el.slotFoe, false);
+      maybeResolve();
+    } else if (msg.t === 'state'){
+      var mine = netSide === 'me' ? msg.me : msg.foe;
+      var theirs = netSide === 'me' ? msg.foe : msg.me;
+      S.hp = { me: mine.hp, foe: theirs.hp };
+      S.qi = { me: mine.qi, foe: theirs.qi };
+      if (msg.round) S.round = msg.round;
+      render();
+    } else if (msg.t === 'next'){
+      // 房主推进：同步权威状态并进入下一回合
+      var m2 = netSide === 'me' ? msg.me : msg.foe;
+      var t2 = netSide === 'me' ? msg.foe : msg.me;
+      S.hp = { me: m2.hp, foe: t2.hp };
+      S.qi = { me: m2.qi, foe: t2.qi };
+      S.round = msg.round;
+      enterNetReady();
+    } else if (msg.t === 'over'){
+      endGame();
+    } else if (msg.t === 'restart'){
+      // 联机再战：双方各自重开
+      startGame();
+    }
+  }
+
+  function renderModes(){
+    el.modeAiBtn.setAttribute('aria-pressed', S.mode === 'ai' ? 'true' : 'false');
+    el.modeNetBtn.setAttribute('aria-pressed', S.mode === 'net' ? 'true' : 'false');
+    el.modes.classList.toggle('locked', S.phase === 'over');
+    el.modeNetBtn.textContent = (S.mode === 'net' && net.ready) ? '联机中' : '联机';
+  }
+
+  function setModeAi(){
+    S.mode = 'ai';
+    el.room.hidden = true;
+    resetNet();
+    if (S.phase === 'ready' || S.phase === 'over'){
+      // 打 AI 需从 intro 重新选难度；若已在战场上则直接复用当前界面不打断
+      if (S.phase === 'over'){ el.result.hidden = false; }
+    } else if (S.phase === 'intro' || S.phase === 'resolving'){
+      // 保留 intro 界面
+    }
+    renderModes();
+  }
+
+  function setModeNet(){
+    S.mode = 'net';
+    renderModes();
+    netStatus('尚未创建或加入房间。', 'idle');
+    el.roomInput.value = '';
+    el.room.hidden = false;
+  }
+
+  el.roomCreateBtn.addEventListener('click', function(){
+    S.mode = 'net';
+    renderModes();
+    netStatus('正在生成邀请码……', 'idle');
+    newPeer();
+    if (!pc){ return; }
+    isHost = true; netSide = 'me';
+    dc.onopen = function(){ if (dc.readyState === 'open'){ netStatus('信道已建立，等待对方回执码（可在其完成后自动交换）。', 'ok'); } };
+    pc.createOffer()
+      .then(function(off){ return pc.setLocalDescription(off); })
+      .then(function(){ return gatherSignal(); })
+      .then(function(code){
+        el.roomInput.value = code;
+        netStatus('邀请码已生成，请复制发给 B。', 'ok');
+      })
+      .catch(function(err){
+        netStatus('创建失败：' + (err && err.message ? err.message : err), 'bad');
+      });
+  });
+
+  el.roomJoinBtn.addEventListener('click', function(){
+    S.mode = 'net';
+    renderModes();
+    var code = el.roomInput.value.trim();
+    if (!code){ netStatus('请先粘贴 A 的邀请码。', 'bad'); return; }
+    var desc;
+    try{ desc = JSON.parse(decodeB64u(code)); }catch(err){
+      netStatus('邀请码解析失败，请确认复制完整。', 'bad'); return;
+    }
+    newPeer();
+    if (!pc){ return; }
+    netSide = 'foe';
+    pc.ondatachannel = function(ev){
+      dc = ev.channel;
+      dc.onopen = function(){
+        netStatus('已连接！对战开始，请同时落势。', 'ok');
+        net.ready = true;
+        beginNetGame();
+      };
+      dc.onmessage = function(e){
+        var msg;
+        try{ msg = JSON.parse(e.data); }catch(err){ return; }
+        onSignal(msg);
+      };
+    };
+    netStatus('正在生成回执码……', 'idle');
+    pc.setRemoteDescription(desc)
+      .then(function(){ return pc.createAnswer(); })
+      .then(function(ans){ return pc.setLocalDescription(ans); })
+      .then(function(){ return gatherSignal(); })
+      .then(function(code){
+        el.roomInput.value = code;
+        netStatus('回执码已生成，请复制发回给 A。', 'ok');
+      })
+      .catch(function(err){
+        netStatus('加入失败：' + (err && err.message ? err.message : err), 'bad');
+      });
+  });
+
+  el.roomExchangeBtn.addEventListener('click', function(){
+    var code = el.roomInput.value.trim();
+    if (!code){ netStatus('请先粘贴对方发来的信令码。', 'bad'); return; }
+    if (!pc){ netStatus('请先创建或加入房间。', 'bad'); return; }
+    var desc;
+    try{ desc = JSON.parse(decodeB64u(code)); }catch(err){
+      netStatus('信令码解析失败，请确认复制完整。', 'bad'); return; }
+    pendingSignal = desc;
+    doExchange();
+  });
+
+  function doExchange(){
+    if (pc.signalingState === 'have-local-offer' && pendingSignal){
+      // 房主：交换 answer，完成握手
+      var d = pendingSignal; pendingSignal = '';
+      netStatus('正在交换信令……', 'idle');
+      pc.setRemoteDescription(d)
+        .then(function(){
+          netStatus('已连接！对战开始，请同时落势。', 'ok');
+          net.ready = true;
+          beginNetGame();
+        })
+        .catch(function(err){
+          netStatus('交换失败：' + (err && err.message ? err.message : err), 'bad');
+        });
+    }
+  }
+
+  el.roomCopyBtn.addEventListener('click', function(){
+    var v = el.roomInput.value;
+    if (!v){ netStatus('没有可复制的信令码。', 'bad'); return; }
+    if (navigator.clipboard && navigator.clipboard.writeText){
+      navigator.clipboard.writeText(v).then(function(){
+        netStatus('已复制到剪贴板。', 'ok');
+      }).catch(function(){
+        fallbackCopy(v);
+      });
+    } else {
+      fallbackCopy(v);
+    }
+  });
+
+  function fallbackCopy(text){
+    el.roomInput.select();
+    try{
+      document.execCommand('copy');
+      netStatus('已复制（请按 Ctrl/Cmd + C 确认）。', 'ok');
+    }catch(e){
+      netStatus('浏览器禁止自动复制，请手动选择输入框内容复制。', 'bad');
+    }
+  }
+
+  function beginNetGame(){
+    S.hp = { me: MAX_HP, foe: MAX_HP };
+    S.qi = { me: 0, foe: 0 };
+    S.round = 1;
+    S.log = [];
+    S.recent = [];
+    net.cur = { meMove: { sent: false, move: '' }, foeMove: { sent: false, move: '' }, resolved: false };
+    S.phase = 'ready';
+    el.result.hidden = true;
+    el.intro.hidden = true;
+    el.room.hidden = true;
+    renderModes();
+    el.actions.classList.remove('locked');
+    document.querySelectorAll('.btn').forEach(function(b){ b.classList.remove('is-chosen'); });
+    resetStage();
+    render();
+    renderLog();
+    // 房主广播初始状态，让加入方对齐
+    if (netSide === 'me'){
+      netSend({ t: 'state',
+        me: { hp: S.hp.me, qi: S.qi.me },
+        foe: { hp: S.hp.foe, qi: S.qi.foe },
+        round: S.round });
+    }
+  }
 
   /* ===== 初始 ===== */
   el.soundBtn.textContent = S.sound ? '音效 · 开' : '音效 · 关';
   el.soundBtn.setAttribute('aria-pressed', S.sound ? 'true' : 'false');
+  renderModes();
   resetStage();
   render();
   renderLog();
