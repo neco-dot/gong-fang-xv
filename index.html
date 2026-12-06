@@ -878,11 +878,28 @@
       w['蓄'] += 1.2 * (cnt['防'] / n) * cfg.read;   // 你常守，它就攒气穿防
     }
 
-    // 反制「无脑连攻」：玩家最近两手下都是「攻」→ AI 果断连续「防」惩罚（反震 −15）
-    var streak = S.recent.slice(-2);
-    if (streak.length === 2 && streak[0] === '攻' && streak[1] === '攻'){
-      w['防'] += 2.6 * cfg.situ;
-      w['攻'] *= 0.35;
+    // 反制「重复套路」：玩家最近连续出同一种牌 → AI 出克制它的牌专门针对。
+    // 克制链：防克攻（反震）、蓄克防（防挡不住蓄）、攻克蓄（打断蓄势）。
+    var last = S.recent.slice(-3);
+    var repeat = last.length >= 2 && last[last.length-1] === last[last.length-2];
+    if (repeat){
+      var habit = last[last.length-1];
+      if (habit === '攻'){ w['防'] += 2.6 * cfg.situ; w['攻'] *= 0.30; }        // 一直攻 → 连着防反震
+      else if (habit === '防'){ w['蓄'] += 2.4 * cfg.situ; w['防'] *= 0.30; }   // 一直防 → 蓄气穿防
+      else if (habit === '蓄'){ w['攻'] += 2.5 * cfg.situ; w['蓄'] *= 0.30; }   // 一直蓄 → 攻打断
+    }
+
+    // 反制「交替循环」：玩家最近 4 手构成 ABAB（如 攻防攻防、防蓄防蓄）→
+    // AI 无法预判下一手是 A 还是 B，就同时提高「能克制 A、B 两张牌」的权重，提高撞上反制的概率。
+    var last4 = S.recent.slice(-4);
+    var alternating = last4.length === 4 &&
+      last4[0] === last4[2] && last4[1] === last4[3] && last4[0] !== last4[1];
+    if (alternating){
+      var A = last4[0], B = last4[1];
+      // 对 A、B 各自的克制牌加权
+      if (A === '攻' || B === '攻'){ w['防'] += 1.8 * cfg.situ; }
+      if (A === '防' || B === '防'){ w['蓄'] += 1.7 * cfg.situ; }
+      if (A === '蓄' || B === '蓄'){ w['攻'] += 1.7 * cfg.situ; }
     }
 
     var q = S.qi.foe, p = S.qi.me;
