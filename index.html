@@ -251,6 +251,7 @@
   .room-input{
     width:100%;appearance:none;background:var(--ink-3);border:1px solid var(--line);border-radius:3px;
     color:var(--paper);font-family:var(--sans);font-size:13px;letter-spacing:.04em;padding:11px 12px;
+    word-break:break-all;overflow-wrap:anywhere;
   }
   .room-input:focus{outline:2px solid var(--paper);outline-offset:2px}
   .room-grid{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin:0 0 14px}
@@ -548,6 +549,7 @@
       <button class="ghost" id="roomJoinBtn" type="button">加入房间（我是B）</button>
       <button class="ghost" id="roomExchangeBtn" type="button">交换信令</button>
       <button class="ghost" id="roomCopyBtn" type="button">复制信令码</button>
+      <button class="ghost" id="roomShareBtn" type="button">分享信令码</button>
     </div>
     <p class="room-status idle" id="roomStatus" aria-live="polite">尚未创建或加入房间。</p>
     <p class="room-note">
@@ -584,6 +586,7 @@
     modes: $('modes'), modeAiBtn: $('modeAiBtn'), modeNetBtn: $('modeNetBtn'),
     room: $('room'), roomInput: $('roomInput'), roomCreateBtn: $('roomCreateBtn'),
     roomJoinBtn: $('roomJoinBtn'), roomExchangeBtn: $('roomExchangeBtn'), roomCopyBtn: $('roomCopyBtn'),
+    roomShareBtn: $('roomShareBtn'),
     roomStatus: $('roomStatus'), roomCloseBtn: $('roomCloseBtn')
   };
 
@@ -1118,14 +1121,44 @@
       .replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
   }
   function decodeB64u(str){
+    // 容错：去掉前后空白与所有换行/空格/制表符，忽略前缀字母
+    str = String(str == null ? '' : str).replace(/^\s+|\s+$/g, '').replace(/^\w/, '').replace(/\s+/g, '');
     str = str.replace(/-/g, '+').replace(/_/g, '/');
     while (str.length % 4) str += '=';
     return decodeURIComponent(escape(atob(str)));
   }
 
+  // 精简 SDP：只保留 host 候选 + 最多一个 srflx 候选，去掉 tcp/relay/重复候选。
+  // 只动 ICE 候选，其余行原样保留，确保建立连接必需的行不丢失。
+  function stripSdp(sdp){
+    if (!sdp) return sdp;
+    var lines = sdp.split('\r\n');
+    if (lines.length < 2) lines = sdp.split('\n');
+    var out = [], keptSrflx = false;
+    for (var i = 0; i < lines.length; i++){
+      var ln = lines[i];
+      var t = ln.replace(/^\s+|\s+$/g, '');
+      if (t.indexOf('a=candidate:') === 0){
+        var host = t.indexOf(' typ host ') >= 0;
+        var srflx = t.indexOf(' typ srflx ') >= 0;
+        if (host){ out.push(ln); }
+        else if (!keptSrflx && srflx){ keptSrflx = true; out.push(ln); }
+      } else {
+        out.push(ln);
+      }
+    }
+    return out.join('\r\n');
+  }
+
+  // 把 RTCSessionDescription 对象做成精简后的信令（裁剪 SDP）
+  function signalOf(desc){
+    var d = { type: desc.type, sdp: stripSdp(desc.sdp) };
+    return JSON.stringify(d);
+  }
+
   async function gatherSignal(){
     // 等到 ICE 候选收集完成（含完整候选）或 3 秒兜底
-    if (pc.iceGatheringState === 'complete') return encodeB64u(JSON.stringify(pc.localDescription));
+    if (pc.iceGatheringState === 'complete') return encodeB64u(signalOf(pc.localDescription));
     await new Promise(function(res){
       var done = false;
       function fin(){
@@ -1140,7 +1173,7 @@
       pc.addEventListener('icegatheringstatechange', chk);
       setTimeout(fin, 3000);
     });
-    return encodeB64u(JSON.stringify(pc.localDescription));
+    return encodeB64u(signalOf(pc.localDescription));
   }
 
   function netSend(obj){
@@ -1423,6 +1456,34 @@
       fallbackCopy(v);
     }
   });
+
+  // 分享＝复制到剪贴板（navigator.share 在非 HTTPS/file 环境会白屏，弃用）
+  if (el.roomShareBtn){
+    el.roomShareBtn.style.display = '';
+    el.roomShareBtn.addEventListener('click', function(){
+      var v = el.roomInput.value;
+      if (!v){ netStatus('没有可复制的信令码。', 'bad'); return; }
+      if (navigator.clipboard && navigator.clipboard.writeText){
+        navigator.clipboard.writeText(v).then(function(){
+          netStatus('信令码已复制，请去微信 / 短信粘贴发送给对方。', 'ok');
+        }).catch(function(){
+          shareFallbackCopy(v);
+        });
+      } else {
+        shareFallbackCopy(v);
+      }
+    });
+  }
+
+  function shareFallbackCopy(text){
+    el.roomInput.select();
+    try{
+      document.execCommand('copy');
+      netStatus('信令码已复制，请去微信 / 短信粘贴发送给对方。', 'ok');
+    }catch(e){
+      netStatus('复制失败，请手动全选输入框内容后去微信粘贴。', 'bad');
+    }
+  }
 
   function fallbackCopy(text){
     el.roomInput.select();
